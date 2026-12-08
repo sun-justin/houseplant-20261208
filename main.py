@@ -1,8 +1,9 @@
-"""One-line review my houseplant would write about me.
+"""The houseplant files its performance review of its human.
 
-The plant's verdict on a year of being looked after, written to the
-file the make.fun bounty "Your Houseplant's One-Line Review of You"
-grades: one line of 1-199 characters at /output/entry.txt.
+Entry for the make.fun bounty "Your Houseplant's One-Line Review of You":
+one line, 1-199 characters, in the plant's own voice, written to
+/output/entry.txt. This plant is not dramatic. It is patient, it keeps
+count, and it has stopped asking nicely.
 
 SPDX-License-Identifier: MIT
 """
@@ -11,41 +12,40 @@ import os
 from pathlib import Path
 
 REVIEW = (
-    "I have died three times this year just to see if he notices; "
-    "he noticed twice, watered me once, and still tells his friends "
-    "I'm thriving."
+    "Day 47 without water. I've stopped asking and started rationing "
+    "my last leaf; he calls it low-maintenance, I call it a hostage "
+    "situation with sunlight."
 )
 
-MIN_CHARS = 1
-MAX_CHARS = 199
-DEFAULT_OUT_DIR = "/output"
+LOWER = 1
+UPPER = 199
+OUT_DIR = "/output"
 
 
-def check_review(text: str) -> str:
-    """Return the review if it passes the bounty gate, else stop loudly."""
+def review_line(text: str) -> str:
+    """Strip and gate-check the review; refuse anything off-spec."""
     line = text.strip()
     if not line:
-        raise SystemExit("review is empty")
-    if "\n" in line or "\r" in line:
-        raise SystemExit("review must be exactly one line")
-    if not MIN_CHARS <= len(line) <= MAX_CHARS:
+        raise SystemExit("review must not be empty")
+    if any(ch in line for ch in ("\n", "\r")):
+        raise SystemExit("review must be a single line")
+    if not LOWER <= len(line) <= UPPER:
         raise SystemExit(
-            f"review is {len(line)} chars, gate allows {MIN_CHARS}-{MAX_CHARS}"
+            f"review is {len(line)} characters; gate allows {LOWER}-{UPPER}"
         )
     return line
 
 
 def main() -> None:
-    line = check_review(REVIEW)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUT_DIR))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(line, encoding="utf-8")
-    # Read it back: the graded file must be byte-for-byte the checked line.
-    written = target.read_text(encoding="utf-8")
-    if written != line:
-        raise SystemExit(f"wrote {target} but read-back differs")
-    print(f"wrote {target} ({len(line)} chars)")
+    line = review_line(REVIEW)
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", OUT_DIR))
+    folder.mkdir(parents=True, exist_ok=True)
+    entry = folder / "entry.txt"
+    entry.write_text(line, encoding="utf-8")
+    back = entry.read_text(encoding="utf-8")
+    if back != line:
+        raise SystemExit("read-back of entry.txt does not match the review")
+    print(f"wrote {entry} ({len(line)} characters)")
 
 
 if __name__ == "__main__":
