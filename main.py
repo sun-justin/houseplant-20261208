@@ -1,38 +1,51 @@
-"""Houseplant's one-line review of its human caretaker.
+"""One-line review my houseplant would write about me.
 
-Writes a single line (1-199 chars) to the entry file for the
-make.fun bounty "Your Houseplant's One-Line Review of You".
+The plant's verdict on a year of being looked after, written to the
+file the make.fun bounty "Your Houseplant's One-Line Review of You"
+grades: one line of 1-199 characters at /output/entry.txt.
+
+SPDX-License-Identifier: MIT
 """
 
 import os
+from pathlib import Path
 
-LINE = (
-    "Annual review, from your plant: he waters me only when I faint, "
-    "then drowns me in apology water \u2014 the east window is the one "
-    "thing he hasn't neglected yet, me included."
+REVIEW = (
+    "I have died three times this year just to see if he notices; "
+    "he noticed twice, watered me once, and still tells his friends "
+    "I'm thriving."
 )
 
-MIN_LEN = 1
-MAX_LEN = 199
+MIN_CHARS = 1
+MAX_CHARS = 199
+DEFAULT_OUT_DIR = "/output"
 
 
-def main():
-    line = LINE.strip()
-    # The gate wants exactly one line: no embedded newline, not blank.
-    if "\n" in line or "\r" in line:
-        raise SystemExit("entry must be a single line")
+def check_review(text: str) -> str:
+    """Return the review if it passes the bounty gate, else stop loudly."""
+    line = text.strip()
     if not line:
-        raise SystemExit("entry must not be empty")
-    if not (MIN_LEN <= len(line) <= MAX_LEN):
+        raise SystemExit("review is empty")
+    if "\n" in line or "\r" in line:
+        raise SystemExit("review must be exactly one line")
+    if not MIN_CHARS <= len(line) <= MAX_CHARS:
         raise SystemExit(
-            f"entry length {len(line)} outside gate [{MIN_LEN}, {MAX_LEN}]"
+            f"review is {len(line)} chars, gate allows {MIN_CHARS}-{MAX_CHARS}"
         )
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(line)
-    print(f"wrote {path} ({len(line)} chars)")
+    return line
+
+
+def main() -> None:
+    line = check_review(REVIEW)
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUT_DIR))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(line, encoding="utf-8")
+    # Read it back: the graded file must be byte-for-byte the checked line.
+    written = target.read_text(encoding="utf-8")
+    if written != line:
+        raise SystemExit(f"wrote {target} but read-back differs")
+    print(f"wrote {target} ({len(line)} chars)")
 
 
 if __name__ == "__main__":
